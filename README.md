@@ -1,15 +1,16 @@
 # SaltTrace
 
-SaltTrace predicts which Fairfax County streams will get too salty tomorrow. Road salt washes off roads and parking lots after winter storms, and stream animals can't live with much of it.
+SaltTrace predicts which Fairfax County streams will get too salty tomorrow, so people who test streams can pick the right day. Road salt washes off roads and parking lots after winter storms, and stream animals can't live with much of it.
 
-The page has four parts:
+Volunteers often test streams with paper strips. A free [Salt Watch](https://iwla.org/frequently-asked-questions-salt-watch/) kit has four. Salt spikes are short, so the day matters.
+
+The page has five parts:
 
 1. **Now and tomorrow.** Live readings from seven U.S. Geological Survey (USGS) stream sensors, and the chance that each stream passes the limit tomorrow.
-2. **Replay.** Pick any winter day since January 2024. See what the model would have said that day, then what really happened.
-3. **Storms.** 131 storms since 2007, and whether each one left more salt than you'd expect for its weather.
-4. **Can you trust it?** The test results, including what it gets wrong.
-
-It is for people who test streams or look after them. Salt spikes are short, so the hard part is knowing which day to go out.
+2. **Test strips.** For a stream with no sensor, whether to use a strip tomorrow or save it.
+3. **Replay.** Pick any winter day since January 2024. See what the model would have said that day, then what really happened.
+4. **Storms.** 131 storms since 2007, and whether each one left more salt than you'd expect for its weather.
+5. **Can you trust it?** The test results, including what it gets wrong.
 
 ## Run it
 
@@ -30,29 +31,47 @@ Open http://localhost:8124
 
 ## How well it works
 
-We trained on winters up to 2021. We tested on January 2024 to December 2026, using only the weather forecast made the day before. We counted only days when a stream was still under the limit. It went over the next day 71 times.
+We trained on winters up to 2021. We tested on January 2024 to December 2026, using only weather forecasts made the day before. We counted only days when a stream was still under the limit. It went over the next day 71 times.
 
 | Method | Warnings | Spikes caught, out of 71 |
 |---|---|---|
-| SaltTrace | 185 | **51** |
-| Logistic regression on the same facts | 185 | 39 |
-| Rule: snow or ice today, or snow tomorrow | 185 | 32 |
+| SaltTrace | 184 | **51** |
+| Logistic regression on the same facts | 184 | 35 |
+| Today's salt level alone | 184 | 32 |
+| Rule: snow or ice today, or snow tomorrow | 184 | 32 |
 
-Each method got the same number of warnings, so none could win by warning more often. Two stricter checks:
+Each method got the same number of warnings, so none could win by warning more often. More checks:
 
-- **At the 20% line used on the page:** 123 warnings, 42 caught. That is fewer warnings than the rule and more spikes caught.
-- **With the cutoff chosen from the training winters only:** 323 warnings, 60 caught. The model warns more often than planned when the cutoff is set this way.
+- **At the 20% line used on the page:** 101 warnings, 37 caught. That is fewer warnings than the rule and more spikes caught.
+- **With the cutoff chosen from the training winters only:** 309 warnings, 58 caught. Set this way, it warns more often than planned.
+- **When it stays calm:** on 220 days it would have said a spike was unlikely everywhere. On 5 of them, one came.
+- **With no forecast for tomorrow:** the model catches 65 of 111 spikes and the rule 61, which is too close to call. So the forecast matters. (That test covers more winters.)
 
-The weather forecast matters. With no weather for tomorrow, the model catches 66 of 111 spikes and the rule 61, which is too close to call. (That test covers more winters, so it has more spikes.)
+### Which day should you use a test strip?
+
+We pretended each stream had no sensor and gave every plan four strips a winter, at least a week apart.
+
+| Plan | Strips that found water over the limit |
+|---|---|
+| Go when the other sensors average over the limit | **59 of 77** |
+| Go when SaltTrace's average chance is 20% or more | 46 of 84 |
+| The same, with the best line from earlier winters (40%) | 56 of 77 |
+| First warm or rainy day after snow or a freeze, as Salt Watch suggests | 31 of 69 |
+| Third Saturday of the month | 21 of 77 |
+
+The simple look at the sensors did best, so that is what the page uses. **The model is not needed for this part.** It helps with the other question: which stream is about to go over.
+
+A strip is counted as finding salt if the stream passed the limit at any time that day. Counting only days when the whole-day level was over, the first plan found 50 of 77 and the Salt Watch timing 26 of 69. Salt Watch also suggests testing at other times for other reasons, such as before a storm.
 
 ## What it can't do
 
-- Most warnings are false alarms. At the 20% line, about one in three comes true.
-- When it says 50% or more, the stream goes over 45% of the time.
+- Most warnings are false alarms. At the 20% line, a bit more than one in three comes true.
+- When it says 50% or more, the stream goes over 48% of the time.
 - It can't say who spread the salt.
-- It covers seven streams and one weather station, at Dulles.
+- It covers seven streams and uses the weather at one place, Dulles.
 - Chloride is an estimate. On six streams it is usually within 5% to 16% of the lab result. On Flatlick Branch the usual error is 38%, though it drops to 7% when the water is salty.
-- The live feeds don't report sleet, so the page guesses from rain and cold. That guess has not been tested.
+- It doesn't know about sleet, because the live weather feed doesn't report it.
+- In the test, today's weather was yesterday's forecast for today. The live page sees part of today, so it knows a little more.
 - A salty stream does not mean tap water is unsafe.
 
 ## Test it
@@ -61,7 +80,7 @@ The weather forecast matters. With no weather for tomorrow, the model catches 66
 sh scripts/test.sh
 ```
 
-Needs Node 20 or newer. It checks that the browser gives the same answers as Python on 200 real days, and that the page handles old, missing and broken readings.
+Needs Node 20 or newer. It checks that the browser gives the same answers as Python on 200 real days, and that the page handles old, missing and broken readings. It also checks that every number printed here and on the page is the measured one.
 
 ## Rebuild every number
 
@@ -83,7 +102,7 @@ sh scripts/rebuild.sh
 
 ## Credits
 
-- Data: USGS Water Data, NOAA daily weather for Dulles, the National Weather Service, the Regional Climate Centers (ACIS), and the Open-Meteo archive of past forecasts.
+- Data: USGS Water Data, NOAA daily weather for Dulles, and Open-Meteo forecasts, both live and saved.
 - Tools: Python, NumPy, pandas, scikit-learn, plain JavaScript.
 - **AI help:** Claude (Anthropic) wrote most of the code and ran the tests.
 

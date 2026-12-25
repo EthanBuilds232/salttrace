@@ -1,15 +1,19 @@
 #!/bin/sh
-# Rebuilds every number from the saved data. The parts don't depend on each other, so they run together.
+# Rebuilds every number from the saved data. The parts don't depend on each other, so a few run at once.
 set -e
 cd "$(dirname "$0")/.."
-export OMP_NUM_THREADS=2
-PY="${PY:-.venv/bin/python}"
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-2}" PY="${PY:-.venv/bin/python}"
 mkdir -p results
 rm -f data/table.pkl  # made again from the raw files
 "$PY" -c "from salt.forecast import cached; cached()"
-pids=""
-for part in model storms replay; do "$PY" -m salt.export $part & pids="$pids $!"; done
-for mode in forecast known unknown; do "$PY" -m salt.forecast $mode > results/$mode.json & pids="$pids $!"; done
-"$PY" -m salt.study > results/storms.json & pids="$pids $!"  # pounds of chloride, not salt
-for p in $pids; do wait "$p"; done
+tr '\n' '\0' <<'PARTS' | xargs -0 -P "${JOBS:-3}" -I% sh -c %
+"$PY" -m salt.forecast forecast > results/forecast.json
+"$PY" -m salt.export model
+"$PY" -m salt.export replay
+"$PY" -m salt.strips > results/strips.json
+"$PY" -m salt.forecast known > results/known.json
+"$PY" -m salt.forecast unknown > results/unknown.json
+"$PY" -m salt.export storms
+"$PY" -m salt.study > results/storms.json
+PARTS
 echo "Done."

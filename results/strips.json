@@ -1,0 +1,60 @@
+{
+ "days": 2868,
+ "days_over": 629,
+ "any_day": 0.219,
+ "as planned": {
+  "SaltTrace: average chance at the other streams is 20% or more": {
+   "strips": 84,
+   "found_salty": 46,
+   "salty_all_day": 35
+  },
+  "Salt Watch advice: first warm or rainy day after snow or a freeze": {
+   "strips": 69,
+   "found_salty": 31,
+   "salty_all_day": 26
+  },
+  "The day after snow": {
+   "strips": 63,
+   "found_salty": 31,
+   "salty_all_day": 22
+  },
+  "No model: the other sensors average over the limit today": {
+   "strips": 77,
+   "found_salty": 59,
+   "salty_all_day": 50
+  },
+  "Third Saturday of the month": {
+   "strips": 77,
+   "found_salty": 21,
+   "salty_all_day": 19
+  }
+ },
+ "tuned": {
+  "SaltTrace: average chance at the other streams": {
+   "line": 0.4,
+   "winters through 2021": {
+    "strips": 295,
+    "found_salty": 159,
+    "salty_all_day": 112
+   },
+   "since 2024": {
+    "strips": 77,
+    "found_salty": 56,
+    "salty_all_day": 44
+   }
+  },
+  "No model: average salt at the other streams": {
+   "line": 230.0,
+   "winters through 2021": {
+    "strips": 261,
+    "found_salty": 168,
+    "salty_all_day": 136
+   },
+   "since 2024": {
+    "strips": 77,
+    "found_salty": 59,
+    "salty_all_day": 50
+   }
+  }
+ }
+}

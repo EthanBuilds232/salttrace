@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from .data import GAUGES, weather
-from .forecast import LIMIT, TOMORROW, cached, columns, day_ahead, make
+from .forecast import as_live, cached, columns, make
 from .study import AREA_SQMI, calibration, run
 from .trend import design, fit
 
@@ -53,8 +53,7 @@ def replay():
     """What the tested model (trained through 2021) would have said each day since 2024, and what happened next."""
     d, c = cached(), columns(True)
     m = make().fit(d[d.winter <= 2021][c], d[d.winter <= 2021].y)
-    t = d[d.winter >= 2022].drop(columns=TOMORROW).join(day_ahead(), how="inner")
-    t["next_snow"] = t.next_snow.where(t.next_snow >= .1, 0)
+    t = as_live(d)
     t["p"] = m.predict_proba(t[c])[:, 1]
     sites, out = list(GAUGES), {}
     for day, g in t.groupby(level=0):

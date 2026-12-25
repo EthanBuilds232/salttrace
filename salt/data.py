@@ -27,14 +27,18 @@ def _rdb(site, param):
     return pd.DataFrame(out)
 
 
-def conductivity(site):
+MEAN, MEDIAN = "00003", "00008"
+
+
+def conductivity(site, prefer=MEAN):
     """Daily typical and maximum conductivity, uS/cm.
 
-    Typical is the mean, else the median, else the geometric middle of the day's low and high.
+    Typical is the mean or the median, whichever is preferred, else the other one, else the geometric middle of the
+    day's low and high. Adding up salt needs means. The forecast prefers medians, because three streams have no means.
     """
     d = _rdb(site, "00095")
-    typical = d.get("00003", pd.Series(np.nan, d.index)).fillna(d.get("00008", pd.Series(np.nan, d.index)))
-    typical = typical.fillna(np.sqrt(d["00001"] * d["00002"]))
+    first, second = (d.get(k, pd.Series(np.nan, d.index)) for k in ((MEAN, MEDIAN) if prefer == MEAN else (MEDIAN, MEAN)))
+    typical = first.fillna(second).fillna(np.sqrt(d["00001"] * d["00002"]))
     return pd.DataFrame({"sc": typical, "sc_max": d["00001"]})
 
 

@@ -1,38 +1,35 @@
-import { chance, chloride, facts } from "./model.js";
-import { fetchForecast, fetchRecord, fetchStreams, readForecast, readRecord, readStreams, weatherFacts } from "./feeds.js";
-const $ = (s) => document.querySelector(s), LIMIT = 230;
+import { HIGH, LIMIT, chance, chloride, facts, headline, inSeason, stripAdvice } from "./model.js";
+import { fetchStreams, fetchWeather, readStreams, readWeather } from "./feeds.js";
+const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const niceDate = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 const [model, storms, past] = await Promise.all(["model.json", "storms.json", "replay.json"].map((f) => fetch(f).then((r) => r.json())));
 
 async function live() {
-  const sites = Object.keys(model.gauges), body = $("#streams tbody");
-  let data;
+  const sites = Object.keys(model.gauges), notes = [];
+  let data, weather = null;
   try { data = readStreams(await fetchStreams(sites)); }
-  catch { $("#answer").textContent = "The stream sensors can't be reached right now"; $("#status").textContent = "Try again in a few minutes. The storm history below still works."; $("#streams").hidden = true; return; }
-  let weather = null;
-  try { const [grid, rec] = await Promise.all([fetchForecast(), fetchRecord(data.today)]); weather = weatherFacts(readRecord(rec), (d) => readForecast(grid, d), data.today); }
-  catch { $("#status").textContent = "The weather forecast can't be reached, so there are no chances for tomorrow yet."; }
+  catch { $("#answer").textContent = "The stream sensors can't be reached right now"; $("#status").textContent = "Try again in a few minutes. The replay and the storm history below still work."; $("#streams").hidden = true; return; }
+  if (!inSeason(data.today)) notes.push("Chances are only given from November to March, the months the model learned from.");
+  else try { weather = readWeather(await fetchWeather(), data.today); } catch { notes.push("The weather forecast can't be reached, so there are no chances for tomorrow yet."); }
   const rows = sites.map((s) => {
-    const r = data.streams[s]; if (!r || r.stale) return { s, name: model.gauges[s] };
-    const cl = chloride(r.now, model.chloride);
-    return { s, name: model.gauges[s], cl, at: r.at, over: cl > LIMIT, p: weather ? chance(model, facts(model, s, r, weather)) : null };
+    const r = data.streams[s], name = model.gauges[s]; if (!r || r.stale) return { name, cl: null, p: null };
+    return { name, cl: chloride(r.now, model.chloride), at: r.at, p: weather && r.flow >= 0 ? chance(model, facts(model, s, r, weather)) : null };
   }).sort((a, b) => (b.p ?? -1) - (a.p ?? -1) || (b.cl ?? -1) - (a.cl ?? -1));
-  body.replaceChildren(...rows.map((r) => {
-    const now = el("td"), next = el("td");
-    if (r.cl == null) { now.textContent = "No recent reading"; next.textContent = "Unknown"; }
+  $("#streams tbody").replaceChildren(...rows.map((r) => {
+    const now = el("td"), next = el("td", { textContent: r.p == null ? "Unknown" : r.p < .01 ? "Under 1%" : `${Math.round(r.p * 100)}%` });
+    if (r.cl == null) now.textContent = "No recent reading";
     else {
-      const m = el("div", { className: "meter" }), i = el("i"), b = el("b"); i.style.width = Math.min(100, r.cl / 460 * 100) + "%"; b.style.left = "50%"; m.append(i, b); m.setAttribute("aria-hidden", "true");
-      now.append(`${Math.round(r.cl)} mg/L`, ...(r.over ? [" ", el("span", { className: "over", textContent: "over the limit" })] : []), m);
-      next.textContent = r.p == null ? "Unknown" : r.p < .01 ? "Under 1%" : `${Math.round(r.p * 100)}%`;
+      const m = el("div", { className: "meter" }), i = el("i"), b = el("b"); i.style.width = Math.min(100, r.cl / LIMIT * 50) + "%"; b.style.left = "50%"; m.append(i, b); m.setAttribute("aria-hidden", "true");
+      now.append(`${Math.round(r.cl)} mg/L`, ...(r.cl > LIMIT ? [" ", el("span", { className: "over", textContent: "over the limit" })] : []), m);
     }
     return el("tr", {}, el("th", { scope: "row", textContent: r.name }), now, next);
   }));
-  const known = rows.filter((r) => r.cl != null), over = known.filter((r) => r.over), likely = known.filter((r) => r.p >= .2);
-  $("#answer").textContent = !known.length ? "No stream has sent a reading in the last 12 hours"
-    : over.length ? `${over.length} of ${known.length} streams ${over.length === 1 ? "is" : "are"} over the salt limit now`
-    : likely.length ? `Tomorrow is a good day to test ${likely[0].name}` : weather ? "No salt spikes expected tomorrow" : "All streams are under the salt limit now";
-  if (known.length && weather) $("#status").textContent = `Last reading ${new Date(Math.max(...known.map((r) => +r.at))).toLocaleString("en-US", { weekday: "long", hour: "numeric", minute: "2-digit" })}.`;
+  const known = rows.filter((r) => r.cl != null), advice = inSeason(data.today) && stripAdvice(sites.map((s) => data.streams[s]).filter((r) => r && !r.stale).map((r) => chloride(r.peak, model.chloride)));
+  $("#strips").hidden = !advice; $("#advice").textContent = advice || "";
+  $("#answer").textContent = headline(rows);
+  if (known.length) notes.unshift(`Last reading ${new Date(Math.max(...known.map((r) => +r.at))).toLocaleString("en-US", { weekday: "long", hour: "numeric", minute: "2-digit" })}.`);
+  $("#status").textContent = notes.join(" ");
 }
 
 const days = Object.keys(past), names = Object.values(model.gauges);
@@ -43,7 +40,7 @@ function show(day) {
   const cell = (x) => el("td", x > LIMIT ? { className: "over", textContent: `${x} mg/L, over` } : { textContent: `${x} mg/L` });
   const rows = [...past[day]].sort((a, b) => b[2] - a[2]);
   $("#replay tbody").replaceChildren(...rows.map(([s, now, p, then]) => el("tr", {}, el("th", { scope: "row", textContent: names[s] }), cell(now), el("td", { textContent: p < .01 ? "Under 1%" : `${Math.round(p * 100)}%` }), cell(then))));
-  const fine = rows.filter((r) => r[1] <= LIMIT), went = fine.filter((r) => r[3] > LIMIT), warned = went.filter((r) => r[2] >= .2), wrong = fine.filter((r) => r[2] >= .2 && r[3] <= LIMIT);
+  const fine = rows.filter((r) => r[1] <= LIMIT), went = fine.filter((r) => r[3] > LIMIT), warned = went.filter((r) => r[2] >= HIGH), wrong = fine.filter((r) => r[2] >= HIGH && r[3] <= LIMIT);
   const n = (k) => `${k} ${k === 1 ? "stream" : "streams"}`;
   v.textContent = !fine.length ? "Every stream was already over the limit."
     : went.length ? `${n(went.length)} went over the limit the next day. SaltTrace gave ${warned.length === went.length ? "all of them" : warned.length || "none of them"} a chance of 20% or more.`
