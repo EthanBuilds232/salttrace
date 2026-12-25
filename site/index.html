@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SaltTrace</title><meta name="description" content="Road salt in Fairfax County streams, today and tomorrow.">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><img src="icon.svg" alt="" width="40" height="40"><span>SaltTrace</span></header>
+<main>
+<h1 id="answer">Checking the streams</h1>
+<p id="sub" class="lead">Road salt washes into Fairfax County streams and stays there. This page reads seven stream sensors and says where salt is likely to pass the safe limit for stream life tomorrow.</p>
+<p id="status" role="status" class="note"></p>
+<table id="streams"><caption class="sr">Salt in seven Fairfax County streams</caption>
+<thead><tr><th scope="col">Stream</th><th scope="col">Salt now</th><th scope="col">Chance it is over the limit tomorrow</th></tr></thead><tbody></tbody></table>
+<p class="note">Salt is shown as chloride in milligrams per liter (mg/L). The limit is 230, the EPA level for long exposure. Readings are estimates from how well the water conducts electricity.</p>
+
+<h2>Replay a past day</h2>
+<p>See what SaltTrace would have said using only what was known that day, then what the sensors read the next day.</p>
+<div class="row"><button id="back" aria-label="Day before">Day before</button><label>Day <input id="day" type="date"></label><button id="next">Day after</button></div>
+<p id="verdict" class="lead" role="status"></p>
+<table id="replay"><thead><tr><th scope="col">Stream</th><th scope="col">Highest that day</th><th scope="col">Chance it gave</th><th scope="col">Highest next day</th></tr></thead><tbody></tbody></table>
+
+<h2>Which storms left the most salt?</h2>
+<p>Each dot is one winter storm since 2007. Pick a dot, or a storm from the list, to see whether it left more salt than you'd expect for its weather.</p>
+<label for="pick">Storm</label> <select id="pick"></select>
+<div class="viz"><svg id="chart" viewBox="0 0 720 380" role="img" aria-label="Snowfall against salt washed into streams, one dot per storm"></svg><div id="tip" hidden></div></div>
+<p id="storm" role="status" class="lead"></p>
+<details><summary>Show the storms as a table</summary><div class="scroll"><table id="all"><thead><tr><th scope="col">Storm began</th><th scope="col">Snow (in)</th><th scope="col">Salt (lb per square mile)</th><th scope="col">Saltier than this share of storms, for its weather</th></tr></thead><tbody></tbody></table></div></details>
+
+<h2>Can you trust the forecast?</h2>
+<p>We trained it on winters up to 2021, then tested it on January 2024 to December 2026 using only the weather forecast made the day before.</p>
+<table id="proof"><thead><tr><th scope="col">Looking only at days when a stream was still fine</th><th scope="col">Warnings given</th><th scope="col">Salt spikes caught, out of 71</th></tr></thead>
+<tbody><tr><th scope="row">SaltTrace</th><td>185</td><td><b>51</b></td></tr><tr><th scope="row">Simpler math on the same facts (logistic regression)</th><td>185</td><td>39</td></tr><tr><th scope="row">Simple rule: snow or ice today, or snow tomorrow</th><td>185</td><td>32</td></tr></tbody></table>
+<p>All three were given the same number of warnings, so the comparison is fair. Counting only chances of 20% or more, SaltTrace gave 123 warnings and caught 42.</p>
+<p>It misses some spikes, and most warnings were followed by a day under the limit. When it said 50% or more, the stream went over 45% of the time.</p>
+<ul><li>It can't say who spread the salt.</li><li>A salty stream is not a sign that tap water is unsafe.</li><li>It covers seven Fairfax streams and uses one weather station, at Dulles.</li><li>The live page guesses at sleet from rain and cold, because the live feeds don't report it.</li></ul>
+<p class="note">Pounds of salt are worked out from chloride, assuming it all came from ordinary salt. Data: U.S. Geological Survey, National Weather Service, NOAA, Open-Meteo forecast archive. Built with help from Claude.</p>
+</main><script type="module" src="app.js"></script></body></html>

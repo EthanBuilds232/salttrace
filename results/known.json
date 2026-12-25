@@ -1,0 +1,86 @@
+{
+ "mode": "known",
+ "fine_days": 4445,
+ "spikes": 111,
+ "alarms_each": 356,
+ "rule_caught": 61,
+ "model_caught": 91,
+ "logistic_caught": 61,
+ "at_20_percent": {
+  "alarms": 157,
+  "caught": 69
+ },
+ "cutoff_from_training": {
+  "cutoff": 0.04,
+  "alarms": 431,
+  "caught": 95
+ },
+ "extra_share_caught_95": [
+  0.125,
+  0.405
+ ],
+ "average_precision": {
+  "rule": 0.105,
+  "logistic": 0.206,
+  "model": 0.464
+ },
+ "brier": {
+  "always guess the average": 0.0244,
+  "logistic": 0.0248,
+  "model": 0.0173
+ },
+ "by_winter": {
+  "2022": {
+   "spikes": 32,
+   "rule": 20,
+   "model": 28
+  },
+  "2023": {
+   "spikes": 0,
+   "rule": 0,
+   "model": 0
+  },
+  "2024": {
+   "spikes": 22,
+   "rule": 14,
+   "model": 15
+  },
+  "2025": {
+   "spikes": 25,
+   "rule": 12,
+   "model": 20
+  },
+  "2026": {
+   "spikes": 32,
+   "rule": 15,
+   "model": 28
+  },
+  "2027": {
+   "spikes": 0,
+   "rule": 0,
+   "model": 0
+  }
+ },
+ "honest_chances": [
+  {
+   "said": "0-5%",
+   "days": 4065,
+   "happened": 0.0
+  },
+  {
+   "said": "5-20%",
+   "days": 223,
+   "happened": 0.11
+  },
+  {
+   "said": "20-50%",
+   "days": 104,
+   "happened": 0.36
+  },
+  {
+   "said": "50-101%",
+   "days": 53,
+   "happened": 0.6
+  }
+ ]
+}
