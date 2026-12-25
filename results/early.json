@@ -1,0 +1,15 @@
+{
+ "alarms_each": 184,
+ "late evening": {
+  "fine_days": 2233,
+  "spikes": 71,
+  "caught": 51,
+  "no_reading": 0
+ },
+ "readings a day older": {
+  "fine_days": 2233,
+  "spikes": 71,
+  "caught": 43,
+  "no_reading": 40
+ }
+}

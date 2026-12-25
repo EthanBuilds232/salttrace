@@ -1,33 +1,28 @@
-import { HIGH, LIMIT, chance, chloride, facts, headline, inSeason, stripAdvice } from "./model.js";
+import { HIGH, LIMIT, live, percent } from "./model.js";
 import { fetchStreams, fetchWeather, readStreams, readWeather } from "./feeds.js";
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const niceDate = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 const [model, storms, past] = await Promise.all(["model.json", "storms.json", "replay.json"].map((f) => fetch(f).then((r) => r.json())));
 
-async function live() {
-  const sites = Object.keys(model.gauges), notes = [];
+async function now() {
+  const notes = [], sky = fetchWeather().catch(() => null), slow = setTimeout(() => ($("#status").textContent = "Still checking. The sensor service can be slow."), 6000);
   let data, weather = null;
-  try { data = readStreams(await fetchStreams(sites)); }
+  try { data = readStreams(await fetchStreams(Object.keys(model.gauges))); }
   catch { $("#answer").textContent = "The stream sensors can't be reached right now"; $("#status").textContent = "Try again in a few minutes. The replay and the storm history below still work."; $("#streams").hidden = true; return; }
-  if (!inSeason(data.today)) notes.push("Chances are only given from November to March, the months the model learned from.");
-  else try { weather = readWeather(await fetchWeather(), data.today); } catch { notes.push("The weather forecast can't be reached, so there are no chances for tomorrow yet."); }
-  const rows = sites.map((s) => {
-    const r = data.streams[s], name = model.gauges[s]; if (!r || r.stale) return { name, cl: null, p: null };
-    return { name, cl: chloride(r.now, model.chloride), at: r.at, p: weather && r.flow >= 0 ? chance(model, facts(model, s, r, weather)) : null };
-  }).sort((a, b) => (b.p ?? -1) - (a.p ?? -1) || (b.cl ?? -1) - (a.cl ?? -1));
+  finally { clearTimeout(slow); }
+  try { weather = readWeather(await sky, data.today); } catch { /* handled below */ }
+  const { season, rows, headline, advice } = live(model, data, weather), known = rows.filter((r) => r.cl != null);
+  if (!season) notes.push("Chances are only given from November to March, the months the model learned from."); else if (!weather) notes.push("The weather forecast can't be reached, so there are no chances for tomorrow yet.");
   $("#streams tbody").replaceChildren(...rows.map((r) => {
-    const now = el("td"), next = el("td", { textContent: r.p == null ? "Unknown" : r.p < .01 ? "Under 1%" : `${Math.round(r.p * 100)}%` });
-    if (r.cl == null) now.textContent = "No recent reading";
+    const cell = el("td"); if (r.cl == null) cell.textContent = "No recent reading";
     else {
       const m = el("div", { className: "meter" }), i = el("i"), b = el("b"); i.style.width = Math.min(100, r.cl / LIMIT * 50) + "%"; b.style.left = "50%"; m.append(i, b); m.setAttribute("aria-hidden", "true");
-      now.append(`${Math.round(r.cl)} mg/L`, ...(r.cl > LIMIT ? [" ", el("span", { className: "over", textContent: "over the limit" })] : []), m);
+      cell.append(`${Math.round(r.cl)} mg/L`, ...(r.cl > LIMIT ? [" ", el("span", { className: "over", textContent: "over the limit" })] : []), m);
     }
-    return el("tr", {}, el("th", { scope: "row", textContent: r.name }), now, next);
+    return el("tr", {}, el("th", { scope: "row", textContent: r.name }), cell, el("td", { textContent: percent(r.p) }));
   }));
-  const known = rows.filter((r) => r.cl != null), advice = inSeason(data.today) && stripAdvice(sites.map((s) => data.streams[s]).filter((r) => r && !r.stale).map((r) => chloride(r.peak, model.chloride)));
-  $("#strips").hidden = !advice; $("#advice").textContent = advice || "";
-  $("#answer").textContent = headline(rows);
+  $("#strips").hidden = !advice; $("#advice").textContent = advice || ""; $("#answer").textContent = headline;
   if (known.length) notes.unshift(`Last reading ${new Date(Math.max(...known.map((r) => +r.at))).toLocaleString("en-US", { weekday: "long", hour: "numeric", minute: "2-digit" })}.`);
   $("#status").textContent = notes.join(" ");
 }
@@ -39,7 +34,7 @@ function show(day) {
   $("#day").value = day;
   const cell = (x) => el("td", x > LIMIT ? { className: "over", textContent: `${x} mg/L, over` } : { textContent: `${x} mg/L` });
   const rows = [...past[day]].sort((a, b) => b[2] - a[2]);
-  $("#replay tbody").replaceChildren(...rows.map(([s, now, p, then]) => el("tr", {}, el("th", { scope: "row", textContent: names[s] }), cell(now), el("td", { textContent: p < .01 ? "Under 1%" : `${Math.round(p * 100)}%` }), cell(then))));
+  $("#replay tbody").replaceChildren(...rows.map(([s, now, p, then]) => el("tr", {}, el("th", { scope: "row", textContent: names[s] }), cell(now), el("td", { textContent: percent(p) }), cell(then))));
   const fine = rows.filter((r) => r[1] <= LIMIT), went = fine.filter((r) => r[3] > LIMIT), warned = went.filter((r) => r[2] >= HIGH), wrong = fine.filter((r) => r[2] >= HIGH && r[3] <= LIMIT);
   const n = (k) => `${k} ${k === 1 ? "stream" : "streams"}`;
   v.textContent = !fine.length ? "Every stream was already over the limit."
@@ -71,10 +66,10 @@ const dots = chart();
 function choose(i) {
   dots.forEach((d, j) => d.classList.toggle("on", i === j)); dots[i].setAttribute("r", 8); dots.forEach((d, j) => j !== i && d.setAttribute("r", 5));
   const s = storms[i], share = Math.round(s.rank * 100), more = s.rank >= .67 ? "more salt than usual" : s.rank <= .33 ? "less salt than usual" : "about the usual amount of salt";
-  $("#pick").value = i; $("#storm").textContent = `The storm that began ${niceDate(s.date)} brought ${s.snow} inches of snow and left about ${s.salt.toLocaleString()} pounds of salt per square mile. That is ${more} for its weather (above ${share}% of storms).`;
+  $("#pick").value = i; $("#storm").textContent = `The storm that began ${niceDate(s.date)} brought ${s.snow} inches of snow and left about ${s.salt.toLocaleString()} pounds of salt per square mile. That is ${more} for its weather${share >= 100 ? ", the most of any storm here" : ` (above ${share}% of storms)`}.`;
 }
 $("#pick").append(...storms.map((s, i) => el("option", { value: i, textContent: `${niceDate(s.date)}, ${s.snow} in` })).reverse());
 $("#pick").onchange = (e) => choose(+e.target.value);
 $("#all tbody").append(...storms.map((s) => el("tr", {}, el("td", { textContent: niceDate(s.date) }), el("td", { textContent: s.snow }), el("td", { textContent: s.salt.toLocaleString() }), el("td", { textContent: `${Math.round(s.rank * 100)}%` }))).reverse());
 choose(storms.reduce((b, s, i) => (s.salt > storms[b].salt ? i : b), 0));
-live();
+now();

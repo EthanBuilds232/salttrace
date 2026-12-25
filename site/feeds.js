@@ -1,14 +1,15 @@
 // Reads the two public feeds. Each reader is a plain function so it can be tested on saved copies.
-const day = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d);
+export const day = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d);
 export const addDays = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const DAY = 864e5;
+const REAL = { "00095": [10, 30000], "00060": [0, Infinity] };  // saved readings of these streams run from 16 to 13,400 µS/cm; anything far outside is a broken sensor
 
 /** USGS 15-minute readings to one summary per stream. A stream with old salt readings is marked stale. */
 export function readStreams(json, now = new Date()) {
   const out = {};
   for (const t of json.value.timeSeries) {
     const site = t.sourceInfo.siteCode[0].value, what = t.variable.variableCode[0].value;
-    const v = t.values.flatMap((g) => g.value).map((r) => ({ at: new Date(r.dateTime), n: Number(r.value) })).filter((r) => r.n >= 0 && r.at <= now).sort((a, b) => a.at - b.at);
+    const v = t.values.flatMap((g) => g.value).map((r) => ({ at: new Date(r.dateTime), n: parseFloat(r.value) })).filter((r) => r.n >= REAL[what][0] && r.n <= REAL[what][1] && r.at <= now).sort((a, b) => a.at - b.at);
     if (!v.length) continue;
     const s = (out[site] ??= {}), last = v.at(-1), within = (days) => v.filter((r) => last.at - r.at <= days * DAY).map((r) => r.n).sort((a, b) => a - b);
     const recent = within(1), n = recent.length;  // the last 24 hours stand in for "today", so the page works just after midnight too
@@ -33,6 +34,10 @@ export function readWeather(json, today) {
     next_tmin: next.tmin, next_tmax: next.tmax, next_snow: next.snow, next_rain: next.rain };
 }
 
-const get = async (url) => { const r = await fetch(url, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(`${r.status}`); return r.json(); };
-export const fetchStreams = (sites) => get(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${sites.join()}&parameterCd=00095,00060&period=P4D`);
-export const fetchWeather = () => get("https://api.open-meteo.com/v1/forecast?latitude=38.93&longitude=-77.45&hourly=temperature_2m,precipitation,snowfall&past_days=2&forecast_days=2&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=America%2FNew_York");
+/** Ask, and ask once more if that fails. The stream service is slow on some days, so it gets longer. */
+async function get(url, seconds, tries = 2) {
+  try { const r = await fetch(url, { signal: AbortSignal.timeout(seconds * 1000) }); if (!r.ok) throw new Error(`${r.status}`); return await r.json(); }
+  catch (e) { if (tries > 1) return get(url, seconds, tries - 1); throw e; }
+}
+export const fetchStreams = (sites) => get(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${sites.join()}&parameterCd=00095,00060&period=P4D`, 45);
+export const fetchWeather = () => get("https://api.open-meteo.com/v1/forecast?latitude=38.93&longitude=-77.45&hourly=temperature_2m,precipitation,snowfall&past_days=2&forecast_days=2&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=America%2FNew_York", 15);

@@ -9,9 +9,10 @@ The finish line is simple: how many strips found water over the limit?
 "tuned" asks again, more fairly: the line for each plan is picked on winters through 2021, then used once on the later ones.
 """
 import json
+import sys
 import numpy as np
 import pandas as pd
-from .data import GAUGES
+from .data import GAUGES, weather
 from .forecast import HIGH, LIMIT, as_live, cached, columns, make
 
 STRIPS, WAIT = 4, 7
@@ -90,5 +91,35 @@ def run():
     return {**seen, "any_day": round(seen["days_over"] / seen["days"], 3), "as planned": {k: show(v) for k, v in planned.items()}, "tuned": tuned}
 
 
+def timing():
+    """How much does the answer depend on how we read Salt Watch's advice, on a few storms, or on when you look? No model here."""
+    d = cached()
+    d = d.assign(mean_next=d.groupby("site").log_cl.transform(lambda s: s.asfreq("D").shift(-1).reindex(s.index)))
+    live, real, picks = as_live(d), weather(), {}
+    for s in GAUGES:
+        days = live[live.site == s].join(area(live[live.site != s], 0.), how="inner").sort_index()
+        after = lambda cold, look, warm=40: (cold.asfreq("D").fillna(False).astype(bool).rolling(look, min_periods=1).max().reindex(days.index) > 0) & ((days.next_tmax >= warm) | (days.next_rain >= .1))
+        ways = plans(days, days.salt, days.p)
+        ways = {"sensors": ways["No model: the other sensors average over the limit today"],
+                "sensors, readings a day older": days.salt.asfreq("D").shift(1).reindex(days.index) > SALTY,
+                "Salt Watch, our reading": ways["Salt Watch advice: first warm or rainy day after snow or a freeze"],
+                "Salt Watch, measured snow and ice": after((real.SNOW > 0) | real.ice | (real.TMAX <= 32), 3),
+                "Salt Watch, an inch of snow": after(real.SNOW >= 1, 3),
+                "Salt Watch, an inch of snow in the last week": after(real.SNOW >= 1, 7),
+                "Salt Watch, an inch of snow in the last week, then 50 F": after(real.SNOW >= 1, 7, 50)}
+        for name, go in ways.items():
+            picks.setdefault(name, []).extend((day, int(days.peak_next[day] > LIMIT)) for day in spend(go, days.winter))
+    rng, out = np.random.default_rng(0), {}
+    for name, p in picks.items():
+        out[name] = {"strips": len(p), "found_salty": sum(h for _, h in p), "separate_days": len({day for day, _ in p})}
+    week = lambda name: pd.DataFrame(picks[name], columns=["day", "hit"]).assign(week=lambda t: t.day.dt.to_period("W")).groupby("week").hit.agg(["size", "sum"]).add_prefix(name)
+    for name in ("Salt Watch, our reading", "Salt Watch, an inch of snow"):  # one storm fills many strips, so whole weeks are redrawn
+        both = week("sensors").join(week(name), how="outer").fillna(0).to_numpy()
+        n = both[rng.integers(0, len(both), (10000, len(both)))].sum(axis=1)
+        n = n[(n[:, 0] > 0) & (n[:, 2] > 0)]
+        out[name]["points_behind_the_sensors_95"] = [round(float(v) * 100) for v in np.quantile(n[:, 1] / n[:, 0] - n[:, 3] / n[:, 2], [.025, .975])]
+    return out
+
+
 if __name__ == "__main__":
-    print(json.dumps(run(), indent=1))
+    print(json.dumps(timing() if sys.argv[1:] == ["timing"] else run(), indent=1))

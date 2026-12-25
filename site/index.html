@@ -7,15 +7,16 @@
 <header><img src="icon.svg" alt="" width="40" height="40"><span>SaltTrace</span></header>
 <main>
 <h1 id="answer">Checking the streams</h1>
-<p id="sub" class="lead">Road salt washes into Fairfax County streams after winter storms. This page reads seven stream sensors and says where salt will probably pass the limit for stream life tomorrow, so people who test streams can pick the right day.</p>
+<p id="sub" class="lead">Road salt washes into Fairfax County streams after winter storms. This page reads seven stream sensors and says where salt might pass the limit for stream life tomorrow, so people who test streams can pick a better day.</p>
 <p id="status" role="status" class="note"></p>
 <table id="streams"><caption class="sr">Salt in seven Fairfax County streams</caption>
 <thead><tr><th scope="col">Stream</th><th scope="col">Salt now</th><th scope="col">Chance it is over the limit tomorrow</th></tr></thead><tbody></tbody></table>
-<p class="note">Salt is shown as chloride in milligrams per liter (mg/L). The limit is 230, the EPA level for long exposure. Readings are estimates from how well the water conducts electricity.</p>
+<p class="note">Salt is shown as chloride in milligrams per liter (mg/L). The limit is 230, the EPA level for long exposure. The EPA averages it over four days, but this page counts any reading above 230 as over. Readings are estimates from how well the water conducts electricity. The chances are best late in the evening, when most of the day's readings are in.</p>
 
 <section id="strips" hidden><h2>Testing a stream that has no sensor?</h2>
 <p id="advice" class="lead" role="status"></p>
-<p>We checked this rule on the winters since January 2024, pretending each stream had no sensor. With four test strips a winter, 59 of 77 strips would have found water over the limit. The usual advice is to go on the first warm or rainy day after snow or a freeze, and 31 of 69 did. This rule only needs the sensors, not the forecast.</p></section>
+<p>We checked this rule on the winters since January 2024, pretending each stream had no sensor and had four test strips a winter. The stream went over the limit at some point on 59 of the 77 days it picked. On 50 of them it was over for about half the day or more, so one dip would probably show it.</p>
+<p>The usual advice is to go on the first warm or rainy day after snow or a freeze. As we read that, 31 of 69 days were over. Waiting for an inch of snow first got 23 of 34, about as good for each strip, but it used fewer than half of them. All these days come from a small number of storms.</p></section>
 
 <h2>Replay a past day</h2>
 <p>See what SaltTrace would have said using only what was known that day, then what the sensors read the next day.</p>
@@ -31,10 +32,10 @@
 <details><summary>Show the storms as a table</summary><div class="scroll"><table id="all"><thead><tr><th scope="col">Storm began</th><th scope="col">Snow (in)</th><th scope="col">Salt (lb per square mile)</th><th scope="col">Saltier than this share of storms, for its weather</th></tr></thead><tbody></tbody></table></div></details>
 
 <h2>Can you trust the forecast?</h2>
-<p>We trained it on winters up to 2021, then tested it on January 2024 to December 2026 using only the weather forecast made the day before.</p>
+<p>We trained it on winters up to 2021, then tested it on January 2024 to December 2026 using only the weather forecast made the day before. The live version at the top uses the same method, trained again on every winter we have.</p>
 <table id="proof"><thead><tr><th scope="col">Looking only at days when a stream was still fine</th><th scope="col">Warnings given</th><th scope="col">Salt spikes caught, out of 71</th></tr></thead>
 <tbody><tr><th scope="row">SaltTrace</th><td>184</td><td><b>51</b></td></tr><tr><th scope="row">Simpler math on the same facts (logistic regression)</th><td>184</td><td>35</td></tr><tr><th scope="row">Today's salt level alone</th><td>184</td><td>32</td></tr><tr><th scope="row">Simple rule: snow or ice today, or snow tomorrow</th><td>184</td><td>32</td></tr></tbody></table>
-<p>Each was given the same number of warnings, so none could win by warning more often. Counting only chances of 20% or more, SaltTrace gave 101 warnings and caught 37.</p>
+<p>Each was given the same number of warnings, so none could win by warning more often. Counting only chances of 20% or more, SaltTrace gave 101 warnings and caught 37. The test used stream readings up to midnight. With readings a day older, SaltTrace caught 43 instead of 51.</p>
 <p>It misses some spikes, and most warnings were followed by a day under the limit. When it said 50% or more, the stream went over 48% of the time. On 220 days it would have said a spike was unlikely everywhere, and 5 of those were followed by one.</p>
 <ul><li>It can't say who spread the salt.</li><li>A salty stream is not a sign that tap water is unsafe.</li><li>It covers seven Fairfax streams and uses the weather at one place, Dulles.</li></ul>
 <p class="note">Pounds of salt are worked out from chloride, assuming it all came from ordinary salt. Data: U.S. Geological Survey, NOAA, and <a href="https://open-meteo.com/">Open-Meteo</a> weather forecasts. Usual advice: <a href="https://iwla.org/frequently-asked-questions-salt-watch/">Salt Watch</a>. Built with help from Claude.</p>

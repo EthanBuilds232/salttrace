@@ -12,4 +12,5 @@ td{white-space:nowrap}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:cent
 #tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--page);padding:7px 10px;border-radius:6px;font-size:14px;white-space:nowrap;transform:translate(-50%,-120%)}
 summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}.scroll{max-height:380px;overflow:auto}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 :focus-visible{outline:3px solid #f2a600;outline-offset:2px}
-@media(max-width:560px){thead th,th,td{padding-right:8px;font-size:15px}h2{margin-top:48px}}
+@media(max-width:400px){td{white-space:normal}}
+@media(max-width:560px){select{max-width:100%}thead th,th,td{padding-right:8px;font-size:15px}h2{margin-top:48px}}

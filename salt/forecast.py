@@ -95,7 +95,8 @@ def day_ahead():
 def as_live(d):
     """Winters after 2021, with every weather input taken from the forecast service, the way the live page gets it.
 
-    Today's weather here is yesterday's forecast for today, so the live page, which sees part of today, knows a little more.
+    Today's weather here is yesterday's forecast for today. The stream readings run to midnight, so this is what the
+    page would say late in the evening. See early() for a page opened sooner.
     """
     f = day_ahead()
     f["next_snow"] = f.next_snow.where(f.next_snow >= .1, 0)  # the weather station also ignores traces
@@ -161,5 +162,20 @@ def evaluate(mode):
                                for a, b in [(0, .05), (.05, .2), (.2, .5), (.5, 1.01)]]}
 
 
+def early():
+    """The published test again, but the stream readings stop a day sooner, like a page opened just after midnight."""
+    d, c = cached(), columns(True)
+    train, stream = d[d.winter <= 2021], ["log_cl", "log_peak", "log_peak3", "log_flow"]
+    m, n = make().fit(train[c], train.y), json.loads((CACHE.parents[1] / "results" / "forecast.json").read_text())["alarms_each"]
+    older = d.assign(**{k: d.groupby("site")[k].transform(lambda s: s.asfreq("D").shift(1).reindex(s.index)) for k in stream})
+    out = {"alarms_each": n}
+    for name, rows in (("late evening", d), ("readings a day older", older)):
+        t = as_live(rows)
+        p, y, fine = m.predict_proba(t[c])[:, 1], t.y.to_numpy(), (t.peak_today <= LIMIT).to_numpy()
+        top = np.argsort(-p[fine], kind="stable")[:n]
+        out[name] = {"fine_days": int(fine.sum()), "spikes": int(y[fine].sum()), "caught": int(y[fine][top].sum()), "no_reading": int(t.log_cl.isna().sum())}
+    return out
+
+
 if __name__ == "__main__":
-    print(json.dumps(evaluate(sys.argv[1]), indent=1))
+    print(json.dumps(early() if sys.argv[1] == "early" else evaluate(sys.argv[1]), indent=1))

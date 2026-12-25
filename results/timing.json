@@ -1,0 +1,45 @@
+{
+ "sensors": {
+  "strips": 77,
+  "found_salty": 59,
+  "separate_days": 25
+ },
+ "sensors, readings a day older": {
+  "strips": 77,
+  "found_salty": 52,
+  "separate_days": 25
+ },
+ "Salt Watch, our reading": {
+  "strips": 69,
+  "found_salty": 31,
+  "separate_days": 10,
+  "points_behind_the_sensors_95": [
+   8,
+   54
+  ]
+ },
+ "Salt Watch, measured snow and ice": {
+  "strips": 69,
+  "found_salty": 20,
+  "separate_days": 10
+ },
+ "Salt Watch, an inch of snow": {
+  "strips": 34,
+  "found_salty": 23,
+  "separate_days": 6,
+  "points_behind_the_sensors_95": [
+   -19,
+   46
+  ]
+ },
+ "Salt Watch, an inch of snow in the last week": {
+  "strips": 49,
+  "found_salty": 36,
+  "separate_days": 10
+ },
+ "Salt Watch, an inch of snow in the last week, then 50 F": {
+  "strips": 28,
+  "found_salty": 24,
+  "separate_days": 7
+ }
+}
