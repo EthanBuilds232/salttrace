@@ -110,7 +110,8 @@ sh scripts/rebuild.sh
 
 ## Credits
 
-- Data: USGS Water Data, NOAA daily weather for Dulles, and Open-Meteo forecasts, both live and saved.
+- Data: USGS Water Data and NOAA daily weather for Dulles.
+- Weather forecasts, live and saved, are by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We turned the hourly numbers into daily ones.
 - Tools: Python, NumPy, pandas, scikit-learn, plain JavaScript.
 - **AI help:** Claude (Anthropic) wrote most of the code and ran the tests.
 
